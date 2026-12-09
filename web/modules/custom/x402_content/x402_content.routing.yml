@@ -1,0 +1,16 @@
+x402_content.catalog:
+  path: '/ai-content/catalog'
+  defaults:
+    _controller: '\Drupal\x402_content\Controller\CatalogController::catalog'
+  requirements:
+    _x402_origin_signature: 'TRUE'
+  methods: [GET]
+
+x402_content.article:
+  path: '/ai-content/{identifier}'
+  defaults:
+    _controller: '\Drupal\x402_content\Controller\ArticleController::article'
+  requirements:
+    _x402_origin_signature: 'TRUE'
+    identifier: '(?!catalog$)[A-Za-z0-9._-]{1,128}'
+  methods: [GET]

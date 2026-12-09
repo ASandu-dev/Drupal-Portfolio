@@ -1,0 +1,52 @@
+name: x402 content checks
+
+# Local-first CI for the x402_content module.
+# Deployment, pushes and remote changes remain gated (G4).
+on:
+  pull_request:
+    paths:
+      - "web/modules/custom/x402_content/**"
+      - ".github/workflows/x402-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: PHP lint + YAML parse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          coverage: none
+
+      - name: Lint module PHP files
+        run: |
+          set -euo pipefail
+          count=0
+          while IFS= read -r -d '' file; do
+            php -l "$file"
+            count=$((count + 1))
+          done < <(find web/modules/custom/x402_content -name '*.php' -print0)
+          echo "Linted $count PHP files."
+
+      - name: Parse module YAML files
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob, sys, yaml
+          files = glob.glob("web/modules/custom/x402_content/**/*.yml", recursive=True)
+          for path in files:
+              with open(path, encoding="utf-8") as handle:
+                  yaml.safe_load(handle)
+              print(f"OK {path}")
+          print(f"Parsed {len(files)} YAML files.")
+          PY
+
+# Kernel and functional tests require `drupal/core-dev` (PHPUnit), which is
+# gated by G8. Add that job only after G8 approval and a working test database.

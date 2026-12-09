@@ -1,0 +1,49 @@
+services:
+  x402_content.secret_provider:
+    class: Drupal\x402_content\Service\SettingsSecretProvider
+
+  x402_content.nonce_store:
+    class: Drupal\x402_content\Service\NonceStore
+    arguments: ['@cache.x402_nonce', '@lock', '@datetime.time', '@logger.channel.x402_content']
+
+  x402_content.origin_signature_verifier:
+    class: Drupal\x402_content\Service\OriginSignatureVerifier
+    arguments: ['@x402_content.secret_provider', '@x402_content.nonce_store', '@datetime.time', '@logger.channel.x402_content']
+
+  x402_content.access_checker:
+    class: Drupal\x402_content\Access\OriginSignatureAccessCheck
+    arguments: ['@x402_content.origin_signature_verifier']
+    tags:
+      # Drupal 11 core only registers services tagged 'access_check'; the
+      # spec's 'access_checker' tag is kept as a harmless compatibility alias.
+      - { name: access_check, applies_to: _x402_origin_signature, needs_incoming_request: TRUE }
+      - { name: access_checker, applies_to: _x402_origin_signature }
+
+  x402_content.article_resolver:
+    class: Drupal\x402_content\Service\ArticleResolver
+    arguments: ['@entity_type.manager', '@path_alias.manager', '@current_user']
+
+  x402_content.markdown_converter:
+    class: Drupal\x402_content\Service\MarkdownConverter
+
+  x402_content.catalog_controller:
+    class: Drupal\x402_content\Controller\CatalogController
+    arguments: ['@x402_content.article_resolver']
+
+  x402_content.article_controller:
+    class: Drupal\x402_content\Controller\ArticleController
+    arguments: ['@x402_content.article_resolver', '@x402_content.markdown_converter']
+
+  Drupal\x402_content\Hook\FieldAccessHooks:
+    arguments: ['@current_route_match']
+
+  cache.x402_nonce:
+    class: Drupal\Core\Cache\CacheBackendInterface
+    factory: ['@cache_factory', 'get']
+    arguments: ['x402_nonce']
+    tags:
+      - { name: cache.bin, default_backend: cache.backend.database }
+
+  logger.channel.x402_content:
+    parent: logger.channel_base
+    arguments: ['x402_content']
