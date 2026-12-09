@@ -80,7 +80,11 @@ final class CatalogController implements ContainerInjectionInterface {
   }
 
   /**
-   * Returns the stored excerpt or a short plain-text body extract.
+   * Returns the stored excerpt.
+   *
+   * The catalogue must never contain body text, so the excerpt is taken only
+   * from the dedicated `field_excerpt` field. When that field is empty the
+   * catalogue reports an empty excerpt rather than deriving one from the body.
    */
   private function excerpt(NodeInterface $node): string {
     if ($node->hasField('field_excerpt') && !$node->get('field_excerpt')->isEmpty()) {
@@ -89,14 +93,7 @@ final class CatalogController implements ContainerInjectionInterface {
         return $value;
       }
     }
-
-    $body = '';
-    if ($node->hasField('body') && !$node->get('body')->isEmpty()) {
-      $body = (string) ($node->get('body')->first()?->get('value') ?? '');
-    }
-    $text = html_entity_decode(strip_tags($body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
-    return mb_substr(trim($text), 0, 200);
+    return '';
   }
 
   /**

@@ -84,6 +84,34 @@ final class OriginSignatureVerifierTest extends TestCase {
   }
 
   /**
+   * Canonical query handling matches the Worker byte-for-byte.
+   *
+   * The expected canonical strings are the exact outputs of the Worker's
+   * `canonicalQuery()` (`src/sign.ts`). Duplicate keys, dotted keys, `+`
+   * (space) and percent-encoded reserved characters all have to survive, which
+   * Symfony's `parse_str`-based normalisation would not preserve.
+   */
+  public function testCanonicalQueryParity(): void {
+    $vectors = [
+      '/ai-content/77' => '',
+      '/ai-content/77?b=2&a=1' => 'a=1&b=2',
+      '/ai-content/77?a=1&a=2' => 'a=1&a=2',
+      '/ai-content/77?a.b=1' => 'a.b=1',
+      '/ai-content/77?q=a+b' => 'q=a%20b',
+      '/ai-content/77?x=%21&y=%2F&z=~' => 'x=%21&y=%2F&z=~',
+      '/ai-content/77?b=2&a=1&a=2&flag' => 'a=1&a=2&b=2&flag=',
+    ];
+    $verifier = $this->verifier();
+    $index = 0;
+    foreach ($vectors as $uri => $canonicalQuery) {
+      $index++;
+      $nonce = substr(hash('sha256', 'parity-' . $index), 0, 32);
+      $request = $this->signedRequestFor($uri, $canonicalQuery, $nonce);
+      self::assertTrue($verifier->verify($request)->isAllowed(), $uri);
+    }
+  }
+
+  /**
    * Absent configuration produces a 503 rather than an open endpoint.
    */
   public function testNoConfiguredSecrets(): void {
@@ -112,6 +140,30 @@ final class OriginSignatureVerifierTest extends TestCase {
       'GET',
       '/ai-content/77',
       'a=1&b=2',
+      hash('sha256', ''),
+    ]);
+    $request->headers->set('X-X402-Key-Id', self::KEY_ID);
+    $request->headers->set('X-X402-Timestamp', $timestamp);
+    $request->headers->set('X-X402-Nonce', $nonce);
+    $request->headers->set('X-X402-Signature', hash_hmac('sha256', $canonical, self::SECRET));
+    return $request;
+  }
+
+  /**
+   * Builds a request whose query canonicalises to the supplied string.
+   */
+  private function signedRequestFor(string $uri, string $canonicalQuery, string $nonce): Request {
+    $timestamp = (string) self::NOW;
+    $path = strtok($uri, '?');
+    $request = Request::create($uri, 'GET');
+    $canonical = implode("\n", [
+      'x402-origin-v1',
+      $timestamp,
+      $nonce,
+      self::KEY_ID,
+      'GET',
+      $path,
+      $canonicalQuery,
       hash('sha256', ''),
     ]);
     $request->headers->set('X-X402-Key-Id', self::KEY_ID);

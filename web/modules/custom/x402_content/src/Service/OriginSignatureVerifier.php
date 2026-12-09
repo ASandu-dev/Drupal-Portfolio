@@ -93,13 +93,7 @@ final class OriginSignatureVerifier {
    * Builds the canonical string exactly as specified by the worker contract.
    */
   private function canonicalString(Request $request, string $timestamp, string $nonce, string $keyId): string {
-    $queryString = $request->getQueryString() ?? '';
-    $params = [];
-    if ($queryString !== '') {
-      parse_str($queryString, $params);
-    }
-    ksort($params);
-    $canonicalQuery = $params === [] ? '' : http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    $canonicalQuery = $this->canonicalQuery($request);
 
     $lines = [
       self::VERSION,
@@ -112,6 +106,42 @@ final class OriginSignatureVerifier {
       hash('sha256', $request->getContent()),
     ];
     return implode("\n", $lines);
+  }
+
+  /**
+   * Canonicalises the query string exactly like the Worker (`src/sign.ts`).
+   *
+   * The raw `QUERY_STRING` server variable is used because Symfony's
+   * `getQueryString()` re-parses the query with `parse_str`, which collapses
+   * duplicate keys and rewrites dots to underscores. The Worker instead keeps
+   * every pair, decodes `+` as a space, sorts by key then value using byte
+   * order and re-encodes with RFC 3986 (`rawurlencode`). Both sides must agree
+   * byte-for-byte or a legitimate signature would be rejected.
+   */
+  private function canonicalQuery(Request $request): string {
+    $raw = (string) $request->server->get('QUERY_STRING', '');
+    if ($raw === '') {
+      return '';
+    }
+
+    $pairs = [];
+    foreach (explode('&', $raw) as $segment) {
+      if ($segment === '') {
+        continue;
+      }
+      $parts = explode('=', $segment, 2);
+      $pairs[] = [urldecode($parts[0]), urldecode($parts[1] ?? '')];
+    }
+
+    usort($pairs, static function (array $left, array $right): int {
+      $byKey = strcmp($left[0], $right[0]);
+      return $byKey !== 0 ? $byKey : strcmp($left[1], $right[1]);
+    });
+
+    return implode('&', array_map(
+      static fn (array $pair): string => rawurlencode($pair[0]) . '=' . rawurlencode($pair[1]),
+      $pairs,
+    ));
   }
 
   /**

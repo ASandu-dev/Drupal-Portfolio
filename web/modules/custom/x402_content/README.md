@@ -26,7 +26,9 @@ key id `default`. Secrets are never logged.
 
 - `GET /ai-content/catalog` — `{ "data": [...], "meta": { "count": N } }`
   with id, uuid, alias, slug, title, published, excerpt, reading_time and tags.
-  Catalog items never contain bodies.
+  Catalog items never contain bodies. `excerpt` comes only from
+  `field_excerpt`; when that field is empty the catalog returns an empty
+  excerpt rather than deriving one from the body.
 - `GET /ai-content/{identifier}` — accepts a node id, UUID, `/blog/...` alias
   slug or bare alias slug, and adds `markdown` and `html` to the item payload.
   Unknown or unpublished articles return
@@ -63,8 +65,15 @@ x402-origin-v1
 {sha256Hex(body)}
 ```
 
-Query parameters are sorted by key, then encoded with RFC3986 via
-`http_build_query($params, '', '&', PHP_QUERY_RFC3986)`. Empty body hashes to
+The canonical query is computed from the raw `QUERY_STRING` server variable,
+not from Symfony's `getQueryString()` (which re-parses with `parse_str` and
+would collapse duplicate keys and rewrite dots). Each `&`-separated segment is
+decoded with `urldecode` (so `+` becomes a space and `%XX` is decoded), the
+pairs are sorted by key then value using byte order (`strcmp`), and each pair is
+re-encoded with `rawurlencode` and joined as `key=value`. This is byte-for-byte
+identical to the Worker's `canonicalQuery()` in `src/sign.ts`, including
+duplicate keys, dotted keys and percent-encoded reserved characters. Empty body
+hashes to
 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
 
 Missing or malformed headers, timestamps more than 300 seconds from server
