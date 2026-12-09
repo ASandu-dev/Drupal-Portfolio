@@ -99,7 +99,10 @@ unaffected. Authenticated service accounts retain body access.
 - Unit: `tests/src/Unit/OriginSignatureVerifierTest.php` and
   `tests/src/Unit/MarkdownConverterTest.php`.
 - Kernel: `tests/src/Kernel/ContentRoutesTest.php` and
-  `tests/src/Kernel/JsonApiFieldAccessTest.php`.
+  `tests/src/Kernel/JsonApiFieldAccessTest.php`. The field-access suite covers
+  collections, individual resources, a sparse fieldset that asks for `body`, an
+  anonymous `filter[body]` request (403), an authenticated filter, bundle
+  scoping, neutral access outside JSON:API routes and the human page.
 - Functional: `tests/src/Functional/HumanBlogAccessTest.php` and
   `tests/src/Functional/N8nCompatibilityTest.php`.
 
