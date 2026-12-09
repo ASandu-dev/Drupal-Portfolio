@@ -76,6 +76,10 @@ duplicate keys, dotted keys and percent-encoded reserved characters. Empty body
 hashes to
 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
 
+Malformed percent-encoding or invalid UTF-8 never widens access: PHP and the
+Worker decode differently in such cases, so the signatures diverge and the
+request is rejected (403). This is intentional fail-closed behaviour.
+
 Missing or malformed headers, timestamps more than 300 seconds from server
 time, unknown key ids, bad HMACs and replayed nonces all produce HTTP 403 with
 a zero cache max-age. With no configured secrets the routes return HTTP 503.

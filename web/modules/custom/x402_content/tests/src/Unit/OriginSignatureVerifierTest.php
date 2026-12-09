@@ -100,6 +100,10 @@ final class OriginSignatureVerifierTest extends TestCase {
       '/ai-content/77?q=a+b' => 'q=a%20b',
       '/ai-content/77?x=%21&y=%2F&z=~' => 'x=%21&y=%2F&z=~',
       '/ai-content/77?b=2&a=1&a=2&flag' => 'a=1&a=2&b=2&flag=',
+      '/ai-content/77?a[]=1' => 'a%5B%5D=1',
+      '/ai-content/77?q=caf%C3%A9' => 'q=caf%C3%A9',
+      '/ai-content/77?q=café' => 'q=caf%C3%A9',
+      '/ai-content/77?%E2%9C%93=ok' => '%E2%9C%93=ok',
     ];
     $verifier = $this->verifier();
     $index = 0;
