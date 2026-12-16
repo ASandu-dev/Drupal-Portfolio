@@ -1,0 +1,86 @@
+services:
+  x402_paywall.secret_provider:
+    class: Drupal\x402_paywall\Service\SettingsSecretProvider
+    arguments: ['@config.factory']
+
+  x402_paywall.nonce_store:
+    class: Drupal\x402_paywall\Service\NonceStore
+    arguments: ['@cache.x402_paywall_nonce', '@lock', '@datetime.time', '@logger.channel.x402_paywall']
+
+  x402_paywall.origin_signature_verifier:
+    class: Drupal\x402_paywall\Service\OriginSignatureVerifier
+    arguments: ['@x402_paywall.secret_provider', '@x402_paywall.nonce_store', '@datetime.time', '@logger.channel.x402_paywall']
+
+  x402_paywall.network_policy:
+    class: Drupal\x402_paywall\Service\NetworkPolicy
+    arguments: ['@config.factory']
+
+  x402_paywall.access_checker:
+    class: Drupal\x402_paywall\Access\OriginSignatureAccessCheck
+    arguments: ['@x402_paywall.origin_signature_verifier', '@x402_paywall.network_policy', '@config.factory']
+    tags:
+      - { name: access_check, applies_to: _x402_paywall_origin_signature, needs_incoming_request: TRUE }
+
+  x402_paywall.field_definitions:
+    class: Drupal\x402_paywall\Service\FieldDefinitionProvider
+
+  x402_paywall.bundle_form_configurator:
+    class: Drupal\x402_paywall\Service\BundleFormConfigurator
+    arguments: ['@entity_type.manager']
+
+  x402_paywall.content_resolver:
+    class: Drupal\x402_paywall\Service\ContentResolver
+    arguments: ['@entity_type.manager', '@path_alias.manager', '@config.factory', '@x402_paywall.network_policy']
+
+  x402_paywall.markdown_converter:
+    class: Drupal\x402_paywall\Service\MarkdownConverter
+
+  x402_paywall.response_factory:
+    class: Drupal\x402_paywall\Service\JsonResponseFactory
+
+  x402_paywall.catalogue_controller:
+    class: Drupal\x402_paywall\Controller\CatalogueController
+    arguments: ['@x402_paywall.content_resolver', '@x402_paywall.response_factory']
+
+  x402_paywall.article_controller:
+    class: Drupal\x402_paywall\Controller\ArticleController
+    arguments: ['@x402_paywall.content_resolver', '@x402_paywall.markdown_converter', '@x402_paywall.response_factory']
+
+  x402_paywall.config_check:
+    class: Drupal\x402_paywall\Service\ConfigCheck
+    arguments: ['@config.factory', '@entity_type.manager', '@x402_paywall.secret_provider', '@x402_paywall.network_policy']
+
+  x402_paywall.worker_health:
+    class: Drupal\x402_paywall\Service\WorkerHealthCheck
+    arguments: ['@http_client', '@config.factory', '@x402_paywall.secret_provider', '@x402_paywall.network_policy', '@x402_paywall.origin_signature_verifier', '@datetime.time', '@x402_paywall.config_check', '@logger.channel.x402_paywall']
+
+  x402_paywall.health_controller:
+    class: Drupal\x402_paywall\Controller\HealthController
+    arguments: ['@x402_paywall.worker_health', '@x402_paywall.response_factory']
+
+  x402_paywall.settings_form:
+    class: Drupal\x402_paywall\Form\SettingsForm
+    arguments: ['@config.factory', '@config.typed', '@entity_type.manager', '@x402_paywall.bundle_form_configurator', '@x402_paywall.worker_health', '@x402_paywall.network_policy', '@x402_paywall.secret_provider', '@router.builder']
+
+  Drupal\x402_paywall\Hook\NodeHooks:
+    arguments: ['@x402_paywall.field_definitions', '@config.factory']
+
+  Drupal\x402_paywall\Hook\FieldAccessHooks:
+    arguments: ['@current_route_match', '@config.factory']
+
+  x402_paywall.route_subscriber:
+    class: Drupal\x402_paywall\Routing\RouteSubscriber
+    arguments: ['@config.factory']
+    tags:
+      - { name: route_subscriber }
+
+  cache.x402_paywall_nonce:
+    class: Drupal\Core\Cache\CacheBackendInterface
+    factory: ['@cache_factory', 'get']
+    arguments: ['x402_paywall_nonce']
+    tags:
+      - { name: cache.bin, default_backend: cache.backend.database }
+
+  logger.channel.x402_paywall:
+    parent: logger.channel_base
+    arguments: ['x402_paywall']

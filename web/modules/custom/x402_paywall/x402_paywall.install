@@ -1,0 +1,58 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the x402 paywall module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\x402_paywall\Service\FieldDefinitionProvider;
+
+/**
+ * Implements hook_install().
+ */
+function x402_paywall_install($is_syncing): void {
+  $manager = \Drupal::entityDefinitionUpdateManager();
+  $provider = \Drupal::service('x402_paywall.field_definitions');
+  assert($provider instanceof FieldDefinitionProvider);
+  foreach ($provider->baseFields() as $name => $definition) {
+    if ($manager->getFieldStorageDefinition($name, 'node') === NULL) {
+      $manager->installFieldStorageDefinition($name, 'node', 'x402_paywall', $definition);
+    }
+  }
+
+  // Existing bundles may already be selected in a deployment profile.
+  $bundles = \Drupal::config('x402_paywall.settings')->get('bundles') ?? [];
+  if (is_array($bundles)) {
+    \Drupal::service('x402_paywall.bundle_form_configurator')->sync($bundles);
+  }
+}
+
+/**
+ * Implements hook_uninstall().
+ */
+function x402_paywall_uninstall($is_syncing): void {
+  // The nonce bin contains only short-lived replay markers. Field values are
+  // removed by Drupal's normal base-field uninstall process; no content is
+  // deleted by this module's protection commands.
+  \Drupal::cache('x402_paywall_nonce')->deleteAll();
+}
+
+/**
+ * Ensure required defaults exist on modules installed before this update.
+ */
+function x402_paywall_update_10001(): string {
+  $config = \Drupal::configFactory()->getEditable('x402_paywall.settings');
+  if ($config->get('network') === NULL) {
+    $config->set('network', 'base-sepolia');
+  }
+  if ((int) $config->get('default_price') <= 0) {
+    $config->set('default_price', 20000);
+  }
+  if ($config->get('key_id') === NULL || $config->get('key_id') === '') {
+    $config->set('key_id', 'default');
+  }
+  $config->save();
+  return 'x402 paywall defaults are present.';
+}

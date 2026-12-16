@@ -1,0 +1,49 @@
+x402_paywall.settings:
+  type: config_object
+  label: 'x402 paywall settings'
+  constraints:
+    FullyValidatable: ~
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enable the paywall origin endpoints'
+    bundles:
+      type: sequence
+      label: 'Node bundles protected by the paywall'
+      orderby: key
+      sequence:
+        type: boolean
+        label: 'Bundle enabled'
+    default_price:
+      type: integer
+      label: 'Default price in USDC atomic units'
+      constraints:
+        Positive: ~
+    network:
+      type: string
+      label: 'x402 network'
+      constraints:
+        Choice:
+          - base-sepolia
+          - base
+    asset:
+      type: string
+      label: 'Asset identifier (optional)'
+    catalogue_prefix:
+      type: string
+      label: 'Signed catalogue route path'
+      constraints:
+        NotBlank: ~
+    article_prefix:
+      type: string
+      label: 'Signed article route path prefix'
+      constraints:
+        NotBlank: ~
+    key_id:
+      type: string
+      label: 'Origin key id'
+      constraints:
+        NotBlank: ~
+    worker_url:
+      type: string
+      label: 'Worker base URL used for the health check'

@@ -1,0 +1,9 @@
+{
+  "name": "drupal/x402_paywall",
+  "description": "Reusable x402 USDC paywall for Drupal content.",
+  "type": "drupal-custom-module",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "drupal/core": "^11.3"
+  }
+}

@@ -1,0 +1,11 @@
+name: 'x402 Paywall'
+type: module
+description: 'Configurable x402 USDC paywall for Drupal content, using a signed origin and an external payment Worker.'
+core_version_requirement: ^11
+package: 'x402'
+configure: x402_paywall.settings
+dependencies:
+  - drupal:field
+  - drupal:node
+  - drupal:options
+  - drupal:path_alias

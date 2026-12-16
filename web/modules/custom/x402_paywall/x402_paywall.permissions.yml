@@ -1,0 +1,4 @@
+administer x402 paywall:
+  title: 'Administer x402 paywall'
+  description: 'Configure the x402 paywall, test the gateway and view protected content status.'
+  restrict access: true
