@@ -1,0 +1,8 @@
+name: 'x402 AI Content'
+type: module
+description: 'Signed, no-store JSON endpoints for AI clients with narrowly scoped JSON:API field access.'
+core_version_requirement: ^11
+package: Custom
+dependencies:
+  - drupal:node
+  - drupal:path_alias

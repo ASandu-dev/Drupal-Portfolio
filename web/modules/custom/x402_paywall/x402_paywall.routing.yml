@@ -1,0 +1,33 @@
+x402_paywall.catalogue:
+  path: '/x402/catalog'
+  defaults:
+    _controller: '\Drupal\x402_paywall\Controller\CatalogueController::catalogue'
+  requirements:
+    _x402_paywall_origin_signature: 'TRUE'
+  methods: [GET]
+
+x402_paywall.article:
+  path: '/x402/content/{identifier}'
+  defaults:
+    _controller: '\Drupal\x402_paywall\Controller\ArticleController::article'
+  requirements:
+    _x402_paywall_origin_signature: 'TRUE'
+    identifier: '[A-Za-z0-9._-]{1,128}'
+  methods: [GET]
+
+x402_paywall.settings:
+  path: '/admin/config/services/x402'
+  defaults:
+    _form: '\Drupal\x402_paywall\Form\SettingsForm'
+    _title: 'x402 paywall'
+  requirements:
+    _permission: 'administer x402 paywall'
+
+x402_paywall.health:
+  path: '/admin/config/services/x402/health'
+  defaults:
+    _controller: '\Drupal\x402_paywall\Controller\HealthController::health'
+    _title: 'x402 paywall health'
+  requirements:
+    _permission: 'administer x402 paywall'
+  methods: [GET]

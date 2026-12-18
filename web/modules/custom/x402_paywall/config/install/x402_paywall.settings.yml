@@ -1,0 +1,9 @@
+enabled: false
+bundles: {}
+default_price: 20000
+network: base-sepolia
+asset: USDC
+catalogue_prefix: /x402/catalog
+article_prefix: /x402/content
+key_id: default
+worker_url: ''

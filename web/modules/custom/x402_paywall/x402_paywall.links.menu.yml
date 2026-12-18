@@ -1,0 +1,5 @@
+x402_paywall.settings:
+  title: 'x402 paywall'
+  description: 'Configure the x402 paywall and signed origin endpoints.'
+  route_name: x402_paywall.settings
+  parent: system.admin_config_services

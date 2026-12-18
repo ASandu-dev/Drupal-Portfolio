@@ -66,3 +66,6 @@ yarn-error.log
 .env
 .env.local
 .env.*.local
+
+# Local PHPUnit database artifacts
+.phpunit.sqlite
